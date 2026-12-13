@@ -195,27 +195,6 @@ function parseSseChunk(rawChunk: string): ParsedEvent | null {
   }
 }
 
-function takeNextChunk(input: string): { chunk: string; rest: string } | null {
-  const lf = input.indexOf('\n\n');
-  const crlf = input.indexOf('\r\n\r\n');
-
-  if (lf < 0 && crlf < 0) {
-    return null;
-  }
-
-  let splitAt = lf;
-  let separatorLength = 2;
-  if (lf < 0 || (crlf >= 0 && crlf < lf)) {
-    splitAt = crlf;
-    separatorLength = 4;
-  }
-
-  return {
-    chunk: input.slice(0, splitAt),
-    rest: input.slice(splitAt + separatorLength),
-  };
-}
-
 export async function streamReactChat(
   request: ReactChatRequest,
   auth: AuthContext | undefined,
@@ -244,27 +223,28 @@ export async function streamReactChat(
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8');
+  const separator = /\r\n\r\n|\n\n/g;
   let buffer = '';
-  let reading = true;
 
-  while (reading) {
+  for (;;) {
     const { done, value } = await reader.read();
     if (done) {
-      reading = false;
-      continue;
+      break;
     }
-    buffer += decoder.decode(value, { stream: true });
 
-    let next = takeNextChunk(buffer);
-    while (next) {
-      const chunk = next.chunk;
-      buffer = next.rest;
-      const parsed = parseSseChunk(chunk);
+    // Only the last three characters can begin a delimiter split across reads.
+    separator.lastIndex = Math.max(0, buffer.length - 3);
+    buffer += decoder.decode(value, { stream: true });
+    let start = 0;
+    let match: RegExpExecArray | null;
+    while ((match = separator.exec(buffer))) {
+      const parsed = parseSseChunk(buffer.slice(start, match.index));
+      start = separator.lastIndex;
       if (parsed) {
         onEvent(parsed.event, parsed.payload);
       }
-      next = takeNextChunk(buffer);
     }
+    buffer = buffer.slice(start);
   }
 
   buffer += decoder.decode();
