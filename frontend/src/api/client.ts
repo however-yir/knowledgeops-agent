@@ -223,7 +223,7 @@ export async function streamReactChat(
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8');
-  const separator = /\r\n\r\n|\n\n/g;
+  const separator = /\r?\n\r?\n/g;
   let buffer = '';
 
   for (;;) {

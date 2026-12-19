@@ -40,11 +40,15 @@ for (const chunkSize of [1, 7, 4096]) {
       'event: trace\r\ndata: {"step":1}\r\n\r\n' +
       'data:event: token\ndata:data: {"token":"中文🌏"}\n\n' +
       'data: first\ndata: second\n\n' +
+      'data: {"token":"left"}\n\r\n' +
+      'data: {"token":"right"}\r\n\n' +
       'event: done\ndata: {"answer":"ok"}';
     assert.deepEqual(await replay(t, raw, chunkSize), [
       ['trace', { step: 1 }],
       ['token', { token: '中文🌏' }],
       ['token', 'first\nsecond'],
+      ['token', { token: 'left' }],
+      ['token', { token: 'right' }],
       ['done', { answer: 'ok' }],
     ]);
   });
