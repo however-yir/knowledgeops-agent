@@ -11,8 +11,8 @@ server:
 spring:
   datasource:
     hikari:
-      maximum-pool-size: 30
-      minimum-idle: 10
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:30}
+      minimum-idle: ${DB_POOL_MIN_IDLE:10}
       idle-timeout: 300000
       max-lifetime: 600000
       connection-timeout: 10000
@@ -26,7 +26,7 @@ spring:
 management:
   tracing:
     sampling:
-      probability: 0.1
+      probability: ${OTEL_SAMPLING_PROBABILITY:0.1}
 
 app:
   security:
@@ -38,8 +38,8 @@ app:
     queue-backend: redis_stream
     worker-count: 5
   vector-store:
-    backend: pgvector
-    require-pgvector: true
+    backend: ${APP_VECTOR_STORE_BACKEND:pgvector}
+    require-pgvector: ${APP_REQUIRE_PGVECTOR:true}
   rate-limit:
     enabled: true
     capacity: ${APP_RATE_LIMIT_CAPACITY:100}
